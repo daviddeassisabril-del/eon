@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EON</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d47a1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="EON">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #060610;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* === ANIMATED BACKGROUND === */
+        .bg-canvas {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* Flowing blue aurora waves */
+        .bg-flow {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            animation: flowDrift 20s ease-in-out infinite;
+        }
+        .bg-flow::before, .bg-flow::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+        }
+        .bg-flow::before {
+            width: 60%; height: 50%;
+            background: radial-gradient(ellipse, #0d47a166, #1565c033, transparent 70%);
+            top: 20%; left: 10%;
+            animation: flowPulse1 8s ease-in-out infinite;
+        }
+        .bg-flow::after {
+            width: 50%; height: 60%;
+            background: radial-gradient(ellipse, #4fc3f744, #039be533, transparent 70%);
+            bottom: 10%; right: 5%;
+            animation: flowPulse2 10s ease-in-out infinite;
+        }
+        @keyframes flowDrift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(40px, -30px) rotate(3deg); }
+            50% { transform: translate(-20px, 40px) rotate(-2deg); }
+            75% { transform: translate(30px, 20px) rotate(1deg); }
+        }
+        @keyframes flowPulse1 {
+            0%, 100% { opacity: 0.5; transform: scale(1) translate(0, 0); }
+            33% { opacity: 0.8; transform: scale(1.2) translate(30px, -20px); }
+            66% { opacity: 0.4; transform: scale(0.9) translate(-20px, 30px); }
+        }
+        @keyframes flowPulse2 {
+            0%, 100% { opacity: 0.4; transform: scale(1) translate(0, 0); }
+            50% { opacity: 0.7; transform: scale(1.15) translate(-30px, -20px); }
+        }
+
+        /* Extra flowing blobs */
+        .bg-blob {
+            position: absolute; border-radius: 50%; filter: blur(90px);
+            animation: blobFloat 15s ease-in-out infinite;
+        }
+        .bg-blob:nth-child(1) {
+            width: 500px; height: 400px;
+            background: radial-gradient(ellipse, #1a73e844, #0d47a122, transparent 70%);
+            top: -5%; left: -5%;
+        }
+        .bg-blob:nth-child(2) {
+            width: 450px; height: 500px;
+            background: radial-gradient(ellipse, #4fc3f733, #00bcd422, transparent 70%);
+            top: 30%; right: -8%;
+            animation-delay: 5s;
+            animation-duration: 18s;
+        }
+        .bg-blob:nth-child(3) {
+            width: 400px; height: 350px;
+            background: radial-gradient(ellipse, #0288d144, #01579b22, transparent 70%);
+            bottom: 0%; left: 25%;
+            animation-delay: 10s;
+            animation-duration: 22s;
+        }
+        .bg-blob:nth-child(4) {
+            width: 350px; height: 300px;
+            background: radial-gradient(ellipse, #7c4dff22, #4fc3f722, transparent 70%);
+            top: 50%; left: 5%;
+            animation-delay: 7s;
+            animation-duration: 16s;
+        }
+        .bg-blob:nth-child(5) {
+            width: 300px; height: 400px;
+            background: radial-gradient(ellipse, #039be533, #1565c022, transparent 70%);
+            top: 10%; right: 20%;
+            animation-delay: 3s;
+            animation-duration: 20s;
+        }
+        @keyframes blobFloat {
+            0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            20% { transform: translate(60px, -40px) scale(1.1) rotate(5deg); }
+            40% { transform: translate(-30px, 60px) scale(0.95) rotate(-3deg); }
+            60% { transform: translate(40px, 30px) scale(1.05) rotate(4deg); }
+            80% { transform: translate(-50px, -20px) scale(0.9) rotate(-2deg); }
+        }
+
+        .star-field {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        }
+        .star {
+            position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.15; } 50% { opacity: 0.6; }
+        }
+
+        /* === MAIN CONTENT === */
+        .main-content { position: relative; z-index: 1; }
+
+        /* === TOP NAV === */
+        .top-nav {
+            position: fixed; top: 0; left: 0; right: 0;
+            z-index: 100;
+            display: flex; justify-content: flex-end; align-items: center;
+            padding: 18px 28px;
+            pointer-events: none;
+        }
+        .auth-btn {
+            pointer-events: all;
+            background: transparent;
+            color: #ffffff;
+            border: 1.5px solid;
+            border-image: linear-gradient(135deg, #0d47a1, #4fc3f7) 1;
+            padding: 9px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .auth-btn:hover {
+            background: linear-gradient(135deg, #0d47a122, #4fc3f722);
+            box-shadow: 0 0 20px #4fc3f722;
+        }
+
+        /* === AUTH MODAL === */
+        .auth-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            justify-content: center; align-items: center;
+        }
+        .auth-overlay.active { display: flex; }
+
+        .auth-modal {
+            background: rgba(10, 10, 20, 0.95);
+            border: 1.5px solid transparent;
+            border-radius: 20px;
+            padding: 40px 36px;
+            width: 100%; max-width: 400px;
+            position: relative;
+            animation: modalSlide 0.3s ease;
+            background-clip: padding-box;
+        }
+        .auth-modal::before {
+            content: '';
+            position: absolute; inset: -1.5px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #0d47a1, #1565c0, #4fc3f7, #1565c0, #0d47a1);
+            background-size: 300% 300%;
+            animation: borderShimmer 4s ease infinite;
+            z-index: -1;
+        }
+        @keyframes borderShimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        @keyframes modalSlide {
+            from { opacity: 0; transform: translateY(-20px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .auth-close {
+            position: absolute; top: 16px; right: 20px;
+            background: none; border: none;
+            color: #555; font-size: 22px;
+            cursor: pointer; transition: color 0.2s;
+        }
+        .auth-close:hover { color: #fff; }
+
+        .auth-tabs {
+            display: flex; gap: 0; margin-bottom: 28px;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        .auth-tab {
+            flex: 1; padding: 10px 0;
+            background: none; border: none; border-bottom: 2px solid transparent;
+            color: #555; font-size: 14px; font-weight: 600;
+            letter-spacing: 1px; cursor: pointer;
+            transition: all 0.3s; font-family: inherit;
+        }
+        .auth-tab.active {
+            color: #4fc3f7;
+            border-bottom-color: #4fc3f7;
+        }
+        .auth-tab:hover { color: #90caf9; }
+
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+
+        .auth-field {
+            margin-bottom: 16px;
+        }
+        .auth-field label {
+            display: block; font-size: 12px; color: #666;
+            letter-spacing: 1px; text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .auth-field input {
+            width: 100%; padding: 12px 16px;
+            background: rgba(15, 15, 30, 0.8);
+            border: 1.5px solid #1a1a3e;
+            border-radius: 10px;
+            color: #fff; font-size: 15px;
+            outline: none; transition: border-color 0.3s;
+            font-family: inherit;
+        }
+        .auth-field input:focus {
+            border-color: #4fc3f7;
+            box-shadow: 0 0 12px #4fc3f722;
+        }
+        .auth-field input::placeholder { color: #444; }
+
+        .auth-submit {
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, #0d47a1, #1565c0, #4fc3f7);
+            background-size: 200% 200%;
+            border: none; border-radius: 10px;
+            color: #fff; font-size: 15px; font-weight: 600;
+            letter-spacing: 1px; cursor: pointer;
+            transition: all 0.3s; font-family: inherit;
+            margin-top: 4px;
+        }
+        .auth-submit:hover {
+            background-position: 100% 0;
+            box-shadow: 0 4px 20px #0d47a144;
+        }
+
+        .auth-divider {
+            text-align: center; color: #333;
+            font-size: 12px; margin: 20px 0;
+            position: relative;
+        }
+        .auth-divider::before, .auth-divider::after {
+            content: ''; position: absolute;
+            top: 50%; width: 38%; height: 1px;
+            background: #1a1a2e;
+        }
+        .auth-divider::before { left: 0; }
+        .auth-divider::after { right: 0; }
+
+        .auth-message {
+            display: none;
+            text-align: center; padding: 20px;
+            color: #4fc3f7; font-size: 15px;
+        }
+        .auth-message.active { display: block; }
+
+        /* === HEADER === */
+        .header {
+            text-align: center;
+            padding: 120px 20px 30px;
+            transition: padding 0.5s ease;
+        }
+        .header.compact { padding: 40px 20px 20px; }
+
+        .logo-wrapper {
+            margin-bottom: 12px;
+        }
+        .logo {
+            font-size: 100px;
+            font-weight: 800;
+            letter-spacing: 20px;
+            background: linear-gradient(135deg, #4fc3f7, #7c4dff, #e040fb, #ff4081);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 300% 300%;
+            animation: gradientShift 6s ease infinite;
+            text-shadow: none;
+            position: relative;
+            display: inline-block;
+        }
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .logo-glow {
+            font-size: 100px; font-weight: 800; letter-spacing: 20px;
+            position: absolute; top: 0; left: 0; right: 0;
+            color: transparent;
+            text-shadow: 0 0 60px #7c4dff44, 0 0 120px #e040fb22;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .tagline {
+            font-size: 15px;
+            color: #666;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-bottom: 40px;
+            transition: opacity 0.3s;
+        }
+        .header.compact .tagline { opacity: 0; height: 0; margin: 0; overflow: hidden; }
+
+        .search-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 620px;
+            margin: 0 auto;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 18px 56px 18px 26px;
+            font-size: 17px;
+            border: 2px solid #222;
+            border-radius: 50px;
+            background: rgba(15, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .search-bar::placeholder { color: #555; }
+        .search-bar:focus {
+            border-color: #7c4dff;
+            box-shadow: 0 0 30px rgba(124, 77, 255, 0.25), 0 0 60px rgba(124, 77, 255, 0.1);
+        }
+
+        .search-btn {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            background: linear-gradient(135deg, #7c4dff, #e040fb);
+            border: none; border-radius: 50%;
+            width: 44px; height: 44px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .search-btn:hover { transform: translateY(-50%) scale(1.08); box-shadow: 0 0 20px #7c4dff66; }
+        .search-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+        /* === CATEGORY BADGE === */
+        .category-badge {
+            display: none;
+            margin: 16px auto 0;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            width: fit-content;
+            animation: badgePop 0.3s ease;
+        }
+        .category-badge.active { display: block; }
+        @keyframes badgePop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .badge-space { background: #1a237e; border: 1px solid #3f51b5; color: #90caf9; }
+        .badge-body { background: #1b0a2e; border: 1px solid #7c4dff; color: #ce93d8; }
+        .badge-earth { background: #0a2e1a; border: 1px solid #4caf50; color: #81c784; }
+        .badge-tech { background: #0a1a2e; border: 1px solid #4fc3f7; color: #80deea; }
+        .badge-science { background: #2e1a0a; border: 1px solid #ff9800; color: #ffcc80; }
+        .badge-nature { background: #1a2e0a; border: 1px solid #8bc34a; color: #aed581; }
+
+        /* === HOME EXPLORE SECTION === */
+        .explore-section {
+            max-width: 800px;
+            margin: 50px auto 0;
+            padding: 0 20px 60px;
+            text-align: center;
+            transition: opacity 0.3s;
+        }
+        .explore-section.hidden { display: none; }
+
+        .explore-title {
+            font-size: 13px;
+            color: #444;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .cat-card {
+            background: rgba(15, 15, 25, 0.6);
+            border: 1px solid #1a1a2e;
+            border-radius: 16px;
+            padding: 24px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .cat-card::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 0%, var(--glow), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .cat-card:hover::before { opacity: 1; }
+        .cat-card:hover { border-color: var(--border); transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+
+        .cat-icon { font-size: 32px; margin-bottom: 10px; }
+        .cat-name { font-size: 14px; font-weight: 600; color: #ccc; letter-spacing: 1px; }
+        .cat-sub { font-size: 11px; color: #555; margin-top: 6px; line-height: 1.4; }
+
+        /* === PORTAL CARD === */
+        .portal-link { text-decoration: none; color: inherit; display: inline-block; }
+        .portal-card {
+            background: rgba(10, 20, 50, 0.6);
+            border: 1.5px solid #1565c044;
+            border-radius: 20px;
+            padding: 40px 60px;
+            cursor: pointer;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+            max-width: 360px;
+            margin: 0 auto;
+        }
+        .portal-card:hover {
+            border-color: #4fc3f7;
+            transform: translateY(-6px);
+            box-shadow: 0 0 40px #0d47a144, 0 0 80px #4fc3f722;
+        }
+        .portal-ring {
+            position: absolute; top: 50%; left: 50%;
+            width: 80px; height: 80px;
+            transform: translate(-50%, -50%);
+            border: 2px solid #4fc3f733;
+            border-radius: 50%;
+            animation: portalSpin 6s linear infinite;
+        }
+        .portal-ring.r2 { width: 120px; height: 120px; border-color: #1565c033; animation-duration: 8s; animation-direction: reverse; }
+        .portal-ring.r3 { width: 160px; height: 160px; border-color: #0d47a122; animation-duration: 10s; }
+        @keyframes portalSpin { 0% { transform: translate(-50%,-50%) rotate(0deg); } 100% { transform: translate(-50%,-50%) rotate(360deg); } }
+        .portal-icon { font-size: 48px; margin-bottom: 14px; position: relative; z-index: 1; }
+        .portal-name { font-size: 20px; font-weight: 700; color: #4fc3f7; letter-spacing: 2px; position: relative; z-index: 1; }
+        .portal-sub { font-size: 12px; color: #5588aa; margin-top: 8px; position: relative; z-index: 1; }
+
+        /* === LESSON AREA === */
+        .lesson-area {
+            display: none;
+            max-width: 900px;
+            margin: 30px auto 0;
+            padding: 0 20px 60px;
+            animation: fadeUp 0.5s ease;
+        }
+        .lesson-area.active { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .visual-scene {
+            width: 100%; height: 320px;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid #1a1a2e;
+        }
+
+        /* === PEEP === */
+        .peep-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .peep-container { flex-shrink: 0; width: 80px; }
+
+        .peep {
+            width: 70px; height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffeb3b, #ffc107, #ff9800);
+            position: relative;
+            box-shadow: 0 4px 20px rgba(255, 193, 7, 0.4), inset 0 -4px 8px rgba(0,0,0,0.1);
+            animation: peepBounce 2s ease-in-out infinite;
+        }
+        @keyframes peepBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .peep-eye {
+            width: 10px; height: 13px;
+            background: #333; border-radius: 50%;
+            position: absolute; top: 20px;
+            animation: blink 3.5s ease-in-out infinite;
+        }
+        .peep-eye::after {
+            content: ''; position: absolute;
+            width: 4px; height: 4px;
+            background: #fff; border-radius: 50%;
+            top: 2px; right: 1px;
+        }
+        .peep-eye.left { left: 18px; }
+        .peep-eye.right { right: 18px; }
+
+        @keyframes blink {
+            0%, 90%, 100% { transform: scaleY(1); }
+            95% { transform: scaleY(0.1); }
+        }
+
+        .peep-mouth {
+            width: 14px; height: 8px;
+            background: #bf360c;
+            border-radius: 0 0 10px 10px;
+            position: absolute;
+            bottom: 18px; left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .peep.talking .peep-mouth {
+            animation: talk 0.25s ease-in-out infinite alternate;
+        }
+        @keyframes talk {
+            0% { height: 5px; width: 12px; }
+            100% { height: 14px; width: 16px; border-radius: 50%; }
+        }
+
+        .peep-label {
+            text-align: center; font-size: 11px;
+            color: #ffc107; font-weight: 700;
+            margin-top: 6px; letter-spacing: 2px;
+        }
+
+        /* === SPEECH BUBBLE === */
+        .speech-bubble {
+            background: rgba(15, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid #222;
+            border-radius: 18px;
+            padding: 20px 24px;
+            position: relative;
+            flex: 1;
+            font-size: 15px;
+            line-height: 1.7;
+            color: #ccc;
+        }
+
+        .speech-bubble::before {
+            content: ''; position: absolute;
+            left: -12px; top: 24px;
+            width: 0; height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-right: 12px solid #222;
+        }
+        .speech-bubble::after {
+            content: ''; position: absolute;
+            left: -10px; top: 25px;
+            width: 0; height: 0;
+            border-top: 7px solid transparent;
+            border-bottom: 7px solid transparent;
+            border-right: 10px solid rgba(15, 15, 25, 0.8);
+        }
+
+        .speech-bubble .topic-title {
+            font-size: 17px; font-weight: 700;
+            color: #bb86fc; margin-bottom: 6px;
+        }
+        .speech-bubble .sub-tag {
+            display: inline-block;
+            font-size: 10px; font-weight: 600;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            padding: 2px 10px; border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .typing-cursor {
+            display: inline-block; width: 2px; height: 16px;
+            background: #bb86fc; margin-left: 2px;
+            animation: cursorBlink 0.6s step-end infinite;
+            vertical-align: text-bottom;
+        }
+        @keyframes cursorBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        .no-results {
+            text-align: center; margin: 40px auto;
+            padding: 0 20px;
+            display: none;
+        }
+        .no-results-inner {
+            background: rgba(15, 15, 25, 0.6);
+            border: 1px solid #222;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .no-results-inner .peep-mini {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: linear-gradient(135deg, #ffeb3b, #ffc107);
+            margin: 0 auto 12px;
+            position: relative;
+        }
+        .no-results-inner .peep-mini::before {
+            content: '?'; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            font-size: 20px; color: #333; font-weight: 700;
+        }
+        .no-results-text { color: #666; font-size: 15px; }
+
+        /* ========== VISUAL SCENES ========== */
+
+        /* SUN */
+        .scene-sun { background: radial-gradient(circle at 50% 60%, #1a0a2e, #060610); }
+        .sun-core {
+            width: 120px; height: 120px;
+            background: radial-gradient(circle, #fff8e1, #ffeb3b, #ff9800);
+            border-radius: 50%;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            box-shadow: 0 0 60px #ff9800, 0 0 120px #ff980066, 0 0 200px #ff980033;
+            animation: sunPulse 3s ease-in-out infinite;
+        }
+        @keyframes sunPulse {
+            0%, 100% { box-shadow: 0 0 60px #ff9800, 0 0 120px #ff980066; transform: translate(-50%,-50%) scale(1); }
+            50% { box-shadow: 0 0 80px #ffb74d, 0 0 160px #ff980088; transform: translate(-50%,-50%) scale(1.05); }
+        }
+        .sun-flare {
+            position: absolute; top: 50%; left: 50%; width: 200px; height: 200px;
+            transform: translate(-50%, -50%); border-radius: 50%;
+            border: 2px solid rgba(255,152,0,0.2);
+            animation: flareExpand 4s ease-out infinite;
+        }
+        .sun-flare:nth-child(2) { animation-delay: 1.3s; }
+        .sun-flare:nth-child(3) { animation-delay: 2.6s; }
+        @keyframes flareExpand {
+            0% { width: 120px; height: 120px; opacity: 0.6; }
+            100% { width: 350px; height: 350px; opacity: 0; }
+        }
+
+        /* GRAVITY */
+        .scene-gravity { background: radial-gradient(ellipse at 50% 50%, #1a1a3e, #060610); }
+        .gravity-grid {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(124,77,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(124,77,255,0.15) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridWarp 3s ease-in-out infinite;
+        }
+        @keyframes gridWarp {
+            0%, 100% { transform: perspective(500px) rotateX(30deg) scale(1.5); }
+            50% { transform: perspective(500px) rotateX(40deg) scale(1.6); }
+        }
+        .gravity-mass {
+            width: 50px; height: 50px;
+            background: radial-gradient(circle, #e040fb, #7c4dff);
+            border-radius: 50%;
+            position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%);
+            box-shadow: 0 0 40px #7c4dff88;
+        }
+        .gravity-orbit {
+            width: 12px; height: 12px; background: #4fc3f7; border-radius: 50%;
+            position: absolute; top: 35%; left: 50%;
+            box-shadow: 0 0 10px #4fc3f7;
+            animation: orbit 3s linear infinite;
+        }
+        @keyframes orbit { 0% { transform: rotate(0deg) translateX(90px); } 100% { transform: rotate(360deg) translateX(90px); } }
+
+        /* AI */
+        .scene-ai { background: linear-gradient(135deg, #0a0a2e, #1a0a3e); }
+        .ai-node {
+            width: 16px; height: 16px; background: #7c4dff; border-radius: 50%;
+            position: absolute; box-shadow: 0 0 12px #7c4dff88;
+        }
+        .ai-node:nth-child(1) { top: 40%; left: 30%; animation: nodeGlow 2s ease infinite; }
+        .ai-node:nth-child(2) { top: 25%; left: 55%; animation: nodeGlow 2s ease 0.3s infinite; }
+        .ai-node:nth-child(3) { top: 60%; left: 65%; animation: nodeGlow 2s ease 0.6s infinite; }
+        .ai-node:nth-child(4) { top: 50%; left: 42%; animation: nodeGlow 2s ease 0.9s infinite; }
+        .ai-node:nth-child(5) { top: 30%; left: 70%; animation: nodeGlow 2s ease 1.2s infinite; }
+        .ai-node:nth-child(6) { top: 70%; left: 40%; animation: nodeGlow 2s ease 1.5s infinite; }
+        @keyframes nodeGlow { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.5); opacity: 1; } }
+        .ai-brain {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 80px; height: 80px; border: 3px solid #e040fb; border-radius: 50%;
+            box-shadow: 0 0 30px #e040fb44; animation: brainPulse 2s ease infinite;
+        }
+        .ai-brain::after { content: 'AI'; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 24px; font-weight: 700; color: #e040fb; }
+        @keyframes brainPulse { 0%, 100% { box-shadow: 0 0 30px #e040fb44; } 50% { box-shadow: 0 0 50px #e040fb88; } }
+        .ai-line { position: absolute; height: 1px; background: linear-gradient(90deg, transparent, #7c4dff88, transparent); animation: lineFade 2s ease infinite; }
+        .ai-line:nth-child(7) { top: 42%; left: 38%; width: 100px; transform: rotate(-10deg); }
+        .ai-line:nth-child(8) { top: 35%; left: 45%; width: 80px; transform: rotate(30deg); animation-delay: 0.5s; }
+        .ai-line:nth-child(9) { top: 55%; left: 50%; width: 90px; transform: rotate(-25deg); animation-delay: 1s; }
+        .ai-line:nth-child(10) { top: 50%; left: 32%; width: 70px; transform: rotate(15deg); animation-delay: 0.3s; }
+        @keyframes lineFade { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+
+        /* SKY */
+        .scene-sky { background: linear-gradient(180deg, #001848, #1565c0, #64b5f6, #e3f2fd); }
+        .sky-particle {
+            position: absolute; width: 6px; height: 6px; background: #bbdefb;
+            border-radius: 50%; opacity: 0; animation: scatter 4s ease-in-out infinite;
+        }
+        .sky-particle:nth-child(1) { top: 30%; left: 20%; }
+        .sky-particle:nth-child(2) { top: 50%; left: 40%; animation-delay: 0.5s; }
+        .sky-particle:nth-child(3) { top: 20%; left: 60%; animation-delay: 1s; }
+        .sky-particle:nth-child(4) { top: 60%; left: 75%; animation-delay: 1.5s; }
+        .sky-particle:nth-child(5) { top: 40%; left: 50%; animation-delay: 2s; }
+        .sky-particle:nth-child(6) { top: 25%; left: 35%; animation-delay: 0.8s; }
+        .sky-particle:nth-child(7) { top: 55%; left: 55%; animation-delay: 1.3s; }
+        .sky-particle:nth-child(8) { top: 35%; left: 80%; animation-delay: 2.5s; }
+        @keyframes scatter {
+            0% { opacity: 0; transform: scale(0.5) translateY(10px); }
+            50% { opacity: 0.9; transform: scale(1.2) translateY(-10px); }
+            100% { opacity: 0; transform: scale(0.5) translateY(10px); }
+        }
+        .sun-small { width: 40px; height: 40px; background: radial-gradient(circle, #fff9c4, #fdd835); border-radius: 50%; position: absolute; top: 15%; right: 15%; box-shadow: 0 0 30px #fdd83588; }
+        .light-beam { position: absolute; top: 15%; right: 17%; width: 3px; height: 200px; background: linear-gradient(180deg, #fff9c466, transparent); transform: rotate(20deg); transform-origin: top; }
+
+        /* BLACK HOLE */
+        .scene-blackhole { background: radial-gradient(circle at 50% 50%, #0d0d1a, #000); }
+        .bh-disk {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotateX(70deg);
+            width: 250px; height: 250px; border-radius: 50%;
+            border: 3px solid transparent;
+            background: conic-gradient(from 0deg, #ff6f00, #ff8f00, #ffa726, #ffcc80, #ff6f00);
+            -webkit-mask: radial-gradient(circle, transparent 50px, black 52px);
+            mask: radial-gradient(circle, transparent 50px, black 52px);
+            animation: diskSpin 4s linear infinite; opacity: 0.8;
+        }
+        @keyframes diskSpin { 0% { transform: translate(-50%, -50%) rotateX(70deg) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotateX(70deg) rotate(360deg); } }
+        .bh-core {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 60px; height: 60px;
+            background: radial-gradient(circle, #000, #000); border-radius: 50%;
+            box-shadow: 0 0 40px 20px rgba(0,0,0,0.9), 0 0 80px 40px rgba(255,111,0,0.2);
+        }
+        .bh-star { width: 3px; height: 3px; background: #fff; border-radius: 50%; position: absolute; animation: starDrift 5s linear infinite; }
+        .bh-star:nth-child(4) { top: 20%; left: 15%; }
+        .bh-star:nth-child(5) { top: 70%; left: 80%; animation-delay: 1s; }
+        .bh-star:nth-child(6) { top: 30%; left: 75%; animation-delay: 2s; }
+        .bh-star:nth-child(7) { top: 80%; left: 25%; animation-delay: 3s; }
+        @keyframes starDrift { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(50vw - 100%), calc(50vh - 100%)) scale(0); } }
+
+        /* DNA */
+        .scene-dna { background: linear-gradient(135deg, #0a1628, #1a0a3e); }
+        .dna-strand { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 280px; }
+        .dna-rung { position: absolute; left: 50%; transform: translateX(-50%); width: 80px; height: 6px; border-radius: 3px; animation: dnaRotate 3s ease-in-out infinite; }
+        .dna-rung::before, .dna-rung::after { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; top: -4px; }
+        .dna-rung::before { left: -5px; } .dna-rung::after { right: -5px; }
+        .dna-rung:nth-child(1) { top: 10%; background: #e040fb44; } .dna-rung:nth-child(1)::before { background: #e040fb; } .dna-rung:nth-child(1)::after { background: #4fc3f7; }
+        .dna-rung:nth-child(2) { top: 22%; animation-delay: 0.2s; background: #7c4dff44; } .dna-rung:nth-child(2)::before { background: #7c4dff; } .dna-rung:nth-child(2)::after { background: #66bb6a; }
+        .dna-rung:nth-child(3) { top: 34%; animation-delay: 0.4s; background: #4fc3f744; } .dna-rung:nth-child(3)::before { background: #4fc3f7; } .dna-rung:nth-child(3)::after { background: #e040fb; }
+        .dna-rung:nth-child(4) { top: 46%; animation-delay: 0.6s; background: #66bb6a44; } .dna-rung:nth-child(4)::before { background: #66bb6a; } .dna-rung:nth-child(4)::after { background: #7c4dff; }
+        .dna-rung:nth-child(5) { top: 58%; animation-delay: 0.8s; background: #e040fb44; } .dna-rung:nth-child(5)::before { background: #e040fb; } .dna-rung:nth-child(5)::after { background: #4fc3f7; }
+        .dna-rung:nth-child(6) { top: 70%; animation-delay: 1.0s; background: #7c4dff44; } .dna-rung:nth-child(6)::before { background: #7c4dff; } .dna-rung:nth-child(6)::after { background: #66bb6a; }
+        .dna-rung:nth-child(7) { top: 82%; animation-delay: 1.2s; background: #4fc3f744; } .dna-rung:nth-child(7)::before { background: #4fc3f7; } .dna-rung:nth-child(7)::after { background: #e040fb; }
+        @keyframes dnaRotate { 0%, 100% { width: 80px; } 25% { width: 20px; } 50% { width: 80px; } 75% { width: 20px; } }
+
+        /* COMPUTER */
+        .scene-computer { background: linear-gradient(135deg, #0d1117, #1a1a2e); }
+        .binary-rain { position: absolute; font-family: monospace; font-size: 14px; color: #4fc3f7; opacity: 0.3; animation: rain 3s linear infinite; }
+        .binary-rain:nth-child(1) { left: 10%; } .binary-rain:nth-child(2) { left: 25%; animation-delay: 0.5s; }
+        .binary-rain:nth-child(3) { left: 40%; animation-delay: 1s; } .binary-rain:nth-child(4) { left: 55%; animation-delay: 1.5s; }
+        .binary-rain:nth-child(5) { left: 70%; animation-delay: 2s; } .binary-rain:nth-child(6) { left: 85%; animation-delay: 0.8s; }
+        @keyframes rain { 0% { transform: translateY(-100%); opacity: 0.5; } 100% { transform: translateY(400px); opacity: 0; } }
+        .chip { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80px; height: 80px; border: 3px solid #4fc3f7; border-radius: 8px; box-shadow: 0 0 20px #4fc3f744; }
+        .chip::after { content: 'CPU'; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #4fc3f7; font-weight: 700; font-size: 16px; }
+        .chip-pin { position: absolute; background: #4fc3f788; border-radius: 2px; }
+        .chip-pin.top { width: 3px; height: 16px; top: -19px; } .chip-pin.bottom { width: 3px; height: 16px; bottom: -19px; }
+        .chip-pin.left { width: 16px; height: 3px; left: -19px; } .chip-pin.right { width: 16px; height: 3px; right: -19px; }
+
+        /* EARTH/EARTHQUAKE */
+        .scene-earth { background: linear-gradient(180deg, #1a237e, #283593, #3949ab); }
+        .earth-body {
+            width: 140px; height: 140px; border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, #4caf50, #1b5e20, #2196f3, #0d47a1);
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            box-shadow: 0 0 40px #2196f344; animation: earthShake 0.5s ease-in-out infinite;
+        }
+        @keyframes earthShake { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(-48%, -50%); } 75% { transform: translate(-52%, -50%); } }
+        .fault-line { position: absolute; top: 52%; left: 20%; width: 60%; height: 2px; background: linear-gradient(90deg, transparent, #ff5722, #ff9800, #ff5722, transparent); animation: faultGlow 1.5s ease infinite; }
+        @keyframes faultGlow { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; box-shadow: 0 0 15px #ff5722; } }
+        .seismic-wave { position: absolute; top: 52%; left: 50%; width: 60px; height: 60px; border: 2px solid #ff572244; border-radius: 50%; transform: translate(-50%, -50%); animation: seismicExpand 2s ease-out infinite; }
+        .seismic-wave:nth-child(3) { animation-delay: 0.7s; } .seismic-wave:nth-child(4) { animation-delay: 1.4s; }
+        @keyframes seismicExpand { 0% { width: 20px; height: 20px; opacity: 0.8; } 100% { width: 250px; height: 250px; opacity: 0; } }
+
+        /* MOON */
+        .scene-moon { background: radial-gradient(circle at 30% 40%, #1a1a3e, #0a0a14); }
+        .moon-body { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e0e0e0, #9e9e9e, #757575); position: absolute; top: 50%; left: 55%; transform: translate(-50%, -50%); box-shadow: 0 0 40px #ffffff22; }
+        .moon-crater { position: absolute; border-radius: 50%; background: #9e9e9e; box-shadow: inset 2px 2px 4px #75757588; }
+        .moon-crater:nth-child(2) { width: 20px; height: 20px; top: 25%; left: 20%; }
+        .moon-crater:nth-child(3) { width: 14px; height: 14px; top: 55%; left: 50%; }
+        .moon-crater:nth-child(4) { width: 10px; height: 10px; top: 35%; left: 60%; }
+        .moon-earth-small { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4caf50, #2196f3); position: absolute; top: 30%; left: 15%; box-shadow: 0 0 15px #2196f333; }
+        .distance-line { position: absolute; top: 48%; left: 22%; width: 120px; height: 1px; border-top: 2px dashed #ffffff33; }
+        .distance-label { position: absolute; top: 42%; left: 28%; font-size: 11px; color: #aaa; }
+
+        /* ELECTRICITY */
+        .scene-electricity { background: linear-gradient(135deg, #0a0a1e, #1a1a3e); }
+        .bolt { position: absolute; top: 10%; left: 48%; width: 4px; height: 0; background: linear-gradient(180deg, #ffeb3b, #ff9800); animation: boltStrike 2s ease infinite; box-shadow: 0 0 15px #ffeb3b88; }
+        .bolt::after { content: ''; position: absolute; bottom: 0; left: -8px; width: 20px; height: 20px; background: radial-gradient(circle, #ffeb3b88, transparent); border-radius: 50%; }
+        @keyframes boltStrike { 0%, 60% { height: 0; opacity: 0; } 65% { height: 200px; opacity: 1; } 70% { opacity: 0.3; } 75% { opacity: 1; } 85%, 100% { height: 200px; opacity: 0; } }
+        .electron { width: 8px; height: 8px; background: #4fc3f7; border-radius: 50%; position: absolute; box-shadow: 0 0 10px #4fc3f7; animation: electronMove 3s linear infinite; }
+        .electron:nth-child(3) { top: 70%; animation-delay: 0s; } .electron:nth-child(4) { top: 72%; animation-delay: 1s; } .electron:nth-child(5) { top: 68%; animation-delay: 2s; }
+        .wire { position: absolute; top: 71%; left: 10%; width: 80%; height: 3px; background: #555; border-radius: 2px; }
+        @keyframes electronMove { 0% { left: 10%; } 100% { left: 85%; } }
+
+        /* PLANT */
+        .scene-plant { background: linear-gradient(180deg, #64b5f6, #81c784, #4caf50, #2e7d32); }
+        .plant-stem { position: absolute; bottom: 0; left: 50%; width: 6px; height: 140px; background: #33691e; transform: translateX(-50%); }
+        .plant-leaf { position: absolute; width: 50px; height: 25px; background: #43a047; border-radius: 0 80% 0 80%; }
+        .plant-leaf:nth-child(2) { bottom: 80px; left: calc(50% + 3px); transform: rotate(-20deg); }
+        .plant-leaf:nth-child(3) { bottom: 110px; right: calc(50% + 3px); transform: scaleX(-1) rotate(-20deg); }
+        .sun-rays { position: absolute; top: 10%; right: 15%; width: 50px; height: 50px; background: radial-gradient(circle, #fff9c4, #fdd835); border-radius: 50%; box-shadow: 0 0 30px #fdd83588; }
+        .photon { width: 5px; height: 5px; background: #ffeb3b; border-radius: 50%; position: absolute; animation: photonFall 3s linear infinite; }
+        .photon:nth-child(5) { top: 15%; right: 25%; } .photon:nth-child(6) { top: 10%; right: 30%; animation-delay: 1s; } .photon:nth-child(7) { top: 18%; right: 20%; animation-delay: 2s; }
+        @keyframes photonFall { 0% { transform: translate(0,0); opacity: 1; } 100% { transform: translate(-60px, 150px); opacity: 0; } }
+        .o2-bubble { position: absolute; width: 12px; height: 12px; border: 2px solid #e0e0e0; border-radius: 50%; animation: bubbleUp 4s ease infinite; }
+        .o2-bubble:nth-child(8) { bottom: 80px; left: 55%; } .o2-bubble:nth-child(9) { bottom: 100px; left: 48%; animation-delay: 1.5s; }
+        @keyframes bubbleUp { 0% { transform: translateY(0); opacity: 0.8; } 100% { transform: translateY(-120px); opacity: 0; } }
+
+        /* AIRPLANE */
+        .scene-airplane { background: linear-gradient(180deg, #0d47a1, #1565c0, #42a5f5, #90caf9); }
+        .plane-body { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-5deg); }
+        .plane-fuselage { width: 100px; height: 20px; background: #e0e0e0; border-radius: 10px 50px 50px 10px; }
+        .plane-wing { width: 70px; height: 8px; background: #bdbdbd; border-radius: 4px; position: absolute; top: 8px; left: 20px; }
+        .plane-tail { width: 20px; height: 30px; background: #e0e0e0; border-radius: 5px 5px 0 0; position: absolute; top: -18px; left: 0; transform: rotate(10deg); }
+        .lift-arrow { position: absolute; top: 25%; left: 52%; font-size: 28px; color: #4caf50aa; animation: liftBob 1.5s ease infinite; }
+        @keyframes liftBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .cloud { position: absolute; background: #ffffff33; border-radius: 20px; }
+        .cloud:nth-child(5) { width: 80px; height: 30px; top: 20%; left: 10%; animation: cloudDrift 8s linear infinite; }
+        .cloud:nth-child(6) { width: 60px; height: 22px; top: 60%; left: 70%; animation: cloudDrift 10s linear infinite reverse; }
+        @keyframes cloudDrift { 0% { transform: translateX(0); } 100% { transform: translateX(100px); } }
+
+        /* DREAM */
+        .scene-dream { background: linear-gradient(135deg, #1a0033, #2d1b69, #4a148c); }
+        .dream-bubble { position: absolute; border-radius: 50%; border: 1px solid; animation: dreamFloat 6s ease-in-out infinite; }
+        .dream-bubble:nth-child(1) { width: 60px; height: 60px; top: 30%; left: 20%; border-color: #ce93d844; background: #ce93d811; }
+        .dream-bubble:nth-child(2) { width: 40px; height: 40px; top: 50%; left: 60%; border-color: #80cbc444; background: #80cbc411; animation-delay: 1s; }
+        .dream-bubble:nth-child(3) { width: 80px; height: 80px; top: 20%; left: 55%; border-color: #f48fb144; background: #f48fb111; animation-delay: 2s; }
+        .dream-bubble:nth-child(4) { width: 30px; height: 30px; top: 65%; left: 35%; border-color: #b39ddb44; background: #b39ddb11; animation-delay: 3s; }
+        .dream-bubble:nth-child(5) { width: 50px; height: 50px; top: 40%; left: 75%; border-color: #81d4fa44; background: #81d4fa11; animation-delay: 1.5s; }
+        @keyframes dreamFloat { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.6; } 50% { transform: translateY(-20px) scale(1.1); opacity: 1; } }
+        .zzz { position: absolute; top: 25%; left: 42%; font-size: 28px; color: #ce93d8; animation: zzzFloat 3s ease infinite; }
+        @keyframes zzzFloat { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-40px) translateX(20px); } }
+
+        /* INTERNET */
+        .scene-internet { background: linear-gradient(135deg, #0a0a2e, #0d1b2a); }
+        .net-node { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #4fc3f7; box-shadow: 0 0 8px #4fc3f788; }
+        .net-node:nth-child(1) { top: 30%; left: 20%; } .net-node:nth-child(2) { top: 50%; left: 50%; }
+        .net-node:nth-child(3) { top: 25%; left: 75%; } .net-node:nth-child(4) { top: 70%; left: 35%; }
+        .net-node:nth-child(5) { top: 65%; left: 70%; } .net-node:nth-child(6) { top: 40%; left: 40%; }
+        .net-pulse { position: absolute; width: 6px; height: 6px; background: #e040fb; border-radius: 50%; }
+        .net-pulse:nth-child(7) { top: 30%; left: 20%; animation: netTravel1 2s linear infinite; }
+        .net-pulse:nth-child(8) { top: 50%; left: 50%; animation: netTravel2 2.5s linear infinite; }
+        @keyframes netTravel1 { 0% { top: 30%; left: 20%; } 100% { top: 50%; left: 50%; } }
+        @keyframes netTravel2 { 0% { top: 50%; left: 50%; } 100% { top: 25%; left: 75%; } }
+        .globe-outline { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 120px; height: 120px; border: 2px solid #4fc3f733; border-radius: 50%; }
+        .globe-outline::after { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 60px; height: 120px; border: 2px solid #4fc3f722; border-radius: 50%; }
+
+        /* CLIMATE */
+        .scene-climate { background: linear-gradient(180deg, #ff8a65, #ef5350, #b71c1c, #880e4f); }
+        .thermo { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 20px; height: 120px; background: #fff; border-radius: 10px; overflow: hidden; }
+        .thermo-fill { position: absolute; bottom: 0; width: 100%; background: linear-gradient(180deg, #f44336, #ff1744); border-radius: 0 0 10px 10px; animation: tempRise 4s ease-in-out infinite; }
+        @keyframes tempRise { 0%, 100% { height: 40%; } 50% { height: 90%; } }
+        .thermo-bulb { position: absolute; bottom: calc(50% - 72px); left: 50%; transform: translateX(-50%); width: 32px; height: 32px; background: #f44336; border-radius: 50%; border: 3px solid #fff; }
+        .heat-wave { position: absolute; width: 60px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ff572244, transparent); animation: heatWave 2s ease infinite; }
+        .heat-wave:nth-child(4) { top: 30%; left: 60%; } .heat-wave:nth-child(5) { top: 40%; left: 25%; animation-delay: 0.5s; }
+        .heat-wave:nth-child(6) { top: 50%; left: 65%; animation-delay: 1s; }
+        @keyframes heatWave { 0%, 100% { transform: scaleX(1); opacity: 0.5; } 50% { transform: scaleX(1.5); opacity: 1; } }
+
+        /* CRYPTO */
+        .scene-crypto { background: linear-gradient(135deg, #0a0a1e, #1a1a2e); }
+        .btc-symbol { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 60px; font-weight: 700; color: #f7931a; text-shadow: 0 0 30px #f7931a44; animation: btcGlow 2s ease infinite; }
+        @keyframes btcGlow { 0%, 100% { text-shadow: 0 0 30px #f7931a44; } 50% { text-shadow: 0 0 50px #f7931a88; } }
+        .chain-block { position: absolute; width: 30px; height: 30px; border: 2px solid #7c4dff; border-radius: 4px; }
+        .chain-block:nth-child(2) { top: 45%; left: 15%; } .chain-block:nth-child(3) { top: 45%; left: 75%; }
+        .chain-link { position: absolute; top: 51%; height: 2px; background: #7c4dff44; }
+        .chain-link:nth-child(4) { left: 21%; width: 25%; } .chain-link:nth-child(5) { left: 56%; width: 17%; }
+
+        /* BRAIN */
+        .scene-brain { background: linear-gradient(135deg, #1a0a28, #2d1b4e); }
+        .brain-outline { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 120px; height: 100px; }
+        .brain-half { position: absolute; top: 0; width: 55px; height: 100px; border: 3px solid; border-radius: 50px 50px 30px 30px; }
+        .brain-half.left-b { left: 5px; border-color: #e040fb88; } .brain-half.right-b { right: 5px; border-color: #4fc3f788; }
+        .synapse { position: absolute; width: 4px; height: 4px; border-radius: 50%; animation: synapseFire 1.5s ease infinite; }
+        .synapse:nth-child(3) { top: 35%; left: 40%; background: #e040fb; }
+        .synapse:nth-child(4) { top: 50%; left: 55%; background: #4fc3f7; animation-delay: 0.3s; }
+        .synapse:nth-child(5) { top: 30%; left: 60%; background: #ffeb3b; animation-delay: 0.6s; }
+        .synapse:nth-child(6) { top: 60%; left: 45%; background: #e040fb; animation-delay: 0.9s; }
+        .synapse:nth-child(7) { top: 45%; left: 35%; background: #4fc3f7; animation-delay: 1.2s; }
+        @keyframes synapseFire { 0%, 100% { transform: scale(1); opacity: 0.4; } 50% { transform: scale(2.5); opacity: 1; box-shadow: 0 0 12px currentColor; } }
+
+        /* EVOLUTION */
+        .scene-evolution { background: linear-gradient(180deg, #1b5e20, #2e7d32, #4caf50, #81c784); }
+        .evo-figure { position: absolute; bottom: 40px; display: flex; flex-direction: column; align-items: center; }
+        .evo-figure .head { width: 14px; height: 14px; background: #fff; border-radius: 50%; }
+        .evo-figure .body { width: 4px; background: #fff; margin-top: 2px; border-radius: 2px; }
+        .evo-figure:nth-child(1) { left: 15%; } .evo-figure:nth-child(1) .body { height: 15px; } .evo-figure:nth-child(1) .head { width: 10px; height: 10px; }
+        .evo-figure:nth-child(2) { left: 30%; } .evo-figure:nth-child(2) .body { height: 22px; } .evo-figure:nth-child(2) .head { width: 12px; height: 12px; }
+        .evo-figure:nth-child(3) { left: 50%; } .evo-figure:nth-child(3) .body { height: 30px; }
+        .evo-figure:nth-child(4) { left: 70%; } .evo-figure:nth-child(4) .body { height: 38px; } .evo-figure:nth-child(4) .head { width: 16px; height: 16px; }
+        .evo-arrow { position: absolute; bottom: 65px; color: #ffffff66; font-size: 20px; }
+        .evo-arrow:nth-child(5) { left: 22%; } .evo-arrow:nth-child(6) { left: 40%; } .evo-arrow:nth-child(7) { left: 60%; }
+        .timeline-bar { position: absolute; bottom: 30px; left: 10%; width: 80%; height: 2px; background: #ffffff33; }
+
+        /* VITAMINS */
+        .scene-vitamins { background: linear-gradient(135deg, #1a3c34, #0a2a1e); }
+        .vitamin-pill { position: absolute; border-radius: 50px; animation: pillFloat 3s ease-in-out infinite; }
+        .vitamin-pill:nth-child(1) { width: 40px; height: 22px; background: linear-gradient(90deg, #ff9800, #ff5722); top: 25%; left: 25%; }
+        .vitamin-pill:nth-child(2) { width: 35px; height: 20px; background: linear-gradient(90deg, #4caf50, #2e7d32); top: 45%; left: 55%; animation-delay: 0.5s; }
+        .vitamin-pill:nth-child(3) { width: 38px; height: 21px; background: linear-gradient(90deg, #fdd835, #f9a825); top: 60%; left: 30%; animation-delay: 1s; }
+        .vitamin-pill:nth-child(4) { width: 30px; height: 18px; background: linear-gradient(90deg, #e040fb, #7c4dff); top: 35%; left: 70%; animation-delay: 1.5s; }
+        .vitamin-pill:nth-child(5) { width: 42px; height: 23px; background: linear-gradient(90deg, #f44336, #c62828); top: 70%; left: 60%; animation-delay: 2s; }
+        .vit-label { position: absolute; font-weight: 700; font-size: 14px; color: #fff; text-shadow: 0 1px 4px #00000088; }
+        .vit-label:nth-child(6) { top: 20%; left: 27%; } .vit-label:nth-child(7) { top: 40%; left: 58%; }
+        .vit-label:nth-child(8) { top: 55%; left: 34%; } .vit-label:nth-child(9) { top: 30%; left: 73%; }
+        @keyframes pillFloat { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-12px) rotate(5deg); } }
+
+        /* OCEAN */
+        .scene-ocean { background: linear-gradient(180deg, #0d47a1, #1565c0, #1976d2, #0d47a1); }
+        .wave { position: absolute; width: 200%; height: 40px; left: -50%; border-radius: 50%; background: #1565c044; animation: waveDrift 4s ease-in-out infinite; }
+        .wave:nth-child(1) { top: 30%; animation-delay: 0s; }
+        .wave:nth-child(2) { top: 45%; background: #1976d244; animation-delay: 1s; }
+        .wave:nth-child(3) { top: 60%; background: #0d47a144; animation-delay: 2s; }
+        .fish { position: absolute; font-size: 20px; animation: fishSwim 6s linear infinite; }
+        .fish:nth-child(4) { top: 50%; animation-delay: 0s; }
+        .fish:nth-child(5) { top: 70%; animation-delay: 2s; font-size: 14px; }
+        @keyframes waveDrift { 0%, 100% { transform: translateX(0) scaleY(1); } 50% { transform: translateX(30px) scaleY(1.3); } }
+        @keyframes fishSwim { 0% { left: -10%; } 100% { left: 110%; } }
+        .bubble-ocean { position: absolute; width: 8px; height: 8px; border: 1px solid #90caf944; border-radius: 50%; animation: bubbleUp 5s ease infinite; }
+        .bubble-ocean:nth-child(6) { bottom: 20%; left: 30%; } .bubble-ocean:nth-child(7) { bottom: 30%; left: 60%; animation-delay: 1.5s; }
+
+        /* MOUNTAIN */
+        .scene-mountain { background: linear-gradient(180deg, #1a237e, #283593, #3e2723); }
+        .mountain-peak { position: absolute; bottom: 0; width: 0; height: 0; border-left: solid transparent; border-right: solid transparent; border-bottom: solid; }
+        .mountain-peak:nth-child(1) { left: 10%; border-left-width: 120px; border-right-width: 120px; border-bottom-width: 200px; border-bottom-color: #4e342e; }
+        .mountain-peak:nth-child(2) { left: 35%; border-left-width: 150px; border-right-width: 150px; border-bottom-width: 260px; border-bottom-color: #5d4037; }
+        .mountain-peak:nth-child(3) { left: 55%; border-left-width: 100px; border-right-width: 100px; border-bottom-width: 180px; border-bottom-color: #3e2723; }
+        .snow-cap { position: absolute; bottom: 200px; left: calc(35% + 70px); width: 0; height: 0; border-left: 80px solid transparent; border-right: 80px solid transparent; border-bottom: 60px solid #e0e0e0; transform: rotate(180deg); }
+        .mtn-cloud { position: absolute; background: #ffffff22; border-radius: 20px; }
+        .mtn-cloud:nth-child(5) { width: 60px; height: 20px; top: 15%; left: 20%; }
+        .mtn-cloud:nth-child(6) { width: 80px; height: 25px; top: 25%; right: 15%; }
+
+        /* DEFAULT */
+        .scene-default { background: radial-gradient(circle, #1a1a3e, #060610); }
+        .default-ring { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); border: 2px solid #7c4dff33; border-radius: 50%; animation: ringExpand 3s ease-out infinite; }
+        .default-ring:nth-child(1) { animation-delay: 0s; } .default-ring:nth-child(2) { animation-delay: 1s; } .default-ring:nth-child(3) { animation-delay: 2s; }
+        @keyframes ringExpand { 0% { width: 40px; height: 40px; opacity: 0.8; } 100% { width: 300px; height: 300px; opacity: 0; } }
+
+        /* RESPONSIVE */
+        @media (max-width: 600px) {
+            .logo { font-size: 60px; letter-spacing: 10px; }
+            .logo-glow { font-size: 60px; letter-spacing: 10px; }
+            .category-grid { grid-template-columns: repeat(2, 1fr); }
+
+            /* Mobile portal cards */
+            .portal-name { font-size: 16px; letter-spacing: 1px; }
+            .portal-sub { font-size: 10px; }
+            .portal-icon { font-size: 36px; }
+            .portal-card { padding: 24px 16px; }
+        }
+
+        @media (max-width: 480px) {
+            .explore-title { font-size: 12px; }
+            .portal-name { font-size: 14px; letter-spacing: 0.5px; }
+            .portal-sub { font-size: 9px; line-height: 1.3; }
+            .portal-icon { font-size: 32px; margin-bottom: 10px; }
+            .portal-container { gap: 20px !important; }
+        }
+
+        .portal-container {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 600px) {
+            .portal-container { gap: 25px !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- TOP NAV -->
+    <div class="top-nav">
+        <button class="auth-btn" onclick="openAuth()">Log In / Sign Up</button>
+    </div>
+
+    <!-- AUTH MODAL -->
+    <div class="auth-overlay" id="authOverlay" onclick="if(event.target===this)closeAuth()">
+        <div class="auth-modal">
+            <button class="auth-close" onclick="closeAuth()">&times;</button>
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchTab('login')">Log In</button>
+                <button class="auth-tab" onclick="switchTab('signup')">Sign Up</button>
+            </div>
+
+            <form class="auth-form active" id="loginForm" onsubmit="handleAuth(event,'login')">
+                <div class="auth-field">
+                    <label>Email</label>
+                    <input type="email" placeholder="you@example.com" required>
+                </div>
+                <div class="auth-field">
+                    <label>Password</label>
+                    <input type="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="auth-submit">Log In</button>
+            </form>
+
+            <form class="auth-form" id="signupForm" onsubmit="handleAuth(event,'signup')">
+                <div class="auth-field">
+                    <label>Username</label>
+                    <input type="text" placeholder="Choose a username" required>
+                </div>
+                <div class="auth-field">
+                    <label>Email</label>
+                    <input type="email" placeholder="you@example.com" required>
+                </div>
+                <div class="auth-field">
+                    <label>Password</label>
+                    <input type="password" placeholder="Create a password" required>
+                </div>
+                <div class="auth-field">
+                    <label>Confirm Password</label>
+                    <input type="password" placeholder="Confirm your password" required>
+                </div>
+                <button type="submit" class="auth-submit">Create Account</button>
+            </form>
+
+            <div class="auth-message" id="authMessage"></div>
+        </div>
+    </div>
+
+    <!-- ANIMATED BG -->
+    <div class="bg-canvas">
+        <div class="bg-flow"></div>
+        <div class="bg-blob"></div>
+        <div class="bg-blob"></div>
+        <div class="bg-blob"></div>
+        <div class="bg-blob"></div>
+        <div class="bg-blob"></div>
+    </div>
+    <div class="star-field" id="starField"></div>
+
+    <div class="main-content">
+        <!-- HEADER -->
+        <div class="header" id="header">
+            <div class="logo-wrapper">
+                <h1 class="logo">EON</h1>
+                <div class="logo-glow" aria-hidden="true">EON</div>
+            </div>
+            <p class="tagline">Explore everything. Learn anything.</p>
+            <div class="search-wrapper">
+                <input type="text" class="search-bar" id="searchBar" placeholder="Ask anything...">
+                <button class="search-btn" id="searchBtn">
+                    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                </button>
+            </div>
+            <div class="category-badge" id="categoryBadge"></div>
+        </div>
+
+        <!-- HOME EXPLORE CARDS -->
+        <div class="explore-section" id="exploreSection">
+            <div class="explore-title">Explore by category</div>
+            <div class="category-grid">
+                <div class="cat-card" style="--glow:#3f51b522;--border:#3f51b5" onclick="searchCategory('space')">
+                    <div class="cat-icon">&#127756;</div>
+                    <div class="cat-name">Space</div>
+                    <div class="cat-sub">Stars, Planets, Black Holes, Moon</div>
+                </div>
+                <div class="cat-card" style="--glow:#7c4dff22;--border:#7c4dff" onclick="searchCategory('body')">
+                    <div class="cat-icon">&#129504;</div>
+                    <div class="cat-name">Human Body</div>
+                    <div class="cat-sub">Brain, DNA, Organs, Dreams</div>
+                </div>
+                <div class="cat-card" style="--glow:#4caf5022;--border:#4caf50" onclick="searchCategory('earth')">
+                    <div class="cat-icon">&#127757;</div>
+                    <div class="cat-name">Earth</div>
+                    <div class="cat-sub">Oceans, Mountains, Earthquakes</div>
+                </div>
+                <div class="cat-card" style="--glow:#4fc3f722;--border:#4fc3f7" onclick="searchCategory('tech')">
+                    <div class="cat-icon">&#128187;</div>
+                    <div class="cat-name">Technology</div>
+                    <div class="cat-sub">AI, Computers, Internet, Crypto</div>
+                </div>
+                <div class="cat-card" style="--glow:#ff980022;--border:#ff9800" onclick="searchCategory('science')">
+                    <div class="cat-icon">&#128300;</div>
+                    <div class="cat-name">Science</div>
+                    <div class="cat-sub">Gravity, Electricity, Evolution</div>
+                </div>
+                <div class="cat-card" style="--glow:#8bc34a22;--border:#8bc34a" onclick="searchCategory('nature')">
+                    <div class="cat-icon">&#127793;</div>
+                    <div class="cat-name">Nature</div>
+                    <div class="cat-sub">Plants, Sky, Climate, Vitamins</div>
+                </div>
+            </div>
+
+            <!-- PORTAL SECTION -->
+            <div style="margin-top:40px; text-align:center;">
+                <div class="explore-title">Enter a world</div>
+                <div style="display:flex;gap:40px;justify-content:center;flex-wrap:wrap;" class="portal-container">
+                <a href="math.html" class="portal-link">
+                    <div class="portal-card">
+                        <div class="portal-ring"></div>
+                        <div class="portal-ring r2"></div>
+                        <div class="portal-ring r3"></div>
+                        <div class="portal-icon">&#128290;</div>
+                        <div class="portal-name">Math World</div>
+                        <div class="portal-sub">Times Tables, Division, Geometry, Fractions & more</div>
+                    </div>
+                </a>
+                <a href="grammar.html" class="portal-link">
+                    <div class="portal-card">
+                        <div class="portal-ring"></div>
+                        <div class="portal-ring r2"></div>
+                        <div class="portal-ring r3"></div>
+                        <div class="portal-icon">&#128218;</div>
+                        <div class="portal-name">Grammar World</div>
+                        <div class="portal-sub">Nouns, Verbs, Punctuation, Sentences & more</div>
+                    </div>
+                </a>
+                <a href="languages.html" class="portal-link">
+                    <div class="portal-card">
+                        <div class="portal-ring"></div>
+                        <div class="portal-ring r2"></div>
+                        <div class="portal-ring r3"></div>
+                        <div class="portal-icon">&#127757;</div>
+                        <div class="portal-name">Languages World</div>
+                        <div class="portal-sub">Spanish, French, English, German & more</div>
+                    </div>
+                </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- LESSON AREA -->
+        <div class="lesson-area" id="lessonArea">
+            <div class="visual-scene" id="visualScene"></div>
+            <div class="peep-row">
+                <div class="peep-container">
+                    <div class="peep" id="peep">
+                        <div class="peep-eye left"></div>
+                        <div class="peep-eye right"></div>
+                        <div class="peep-mouth"></div>
+                    </div>
+                    <div class="peep-label">PEEP</div>
+                </div>
+                <div class="speech-bubble" id="speechBubble">
+                    <div class="topic-title" id="topicTitle"></div>
+                    <div class="sub-tag" id="subTag"></div>
+                    <div id="speechText"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NO RESULTS -->
+        <div class="no-results" id="noResults">
+            <div class="no-results-inner">
+                <div class="peep-mini"></div>
+                <div class="no-results-text">Hmm, Peep doesn't know that one yet!<br>Try searching something like "sun", "brain", or "ocean".</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate star field
+        const starField = document.getElementById('starField');
+        for (let i = 0; i < 80; i++) {
+            const s = document.createElement('div');
+            s.className = 'star';
+            s.style.left = Math.random() * 100 + '%';
+            s.style.top = Math.random() * 100 + '%';
+            s.style.animationDelay = (Math.random() * 3) + 's';
+            s.style.width = s.style.height = (Math.random() * 2 + 1) + 'px';
+            starField.appendChild(s);
+        }
+
+        // === CATEGORY & SUBCATEGORY SYSTEM ===
+        const categories = {
+            space: { label: "Space", badge: "badge-space", subs: {
+                stars: ["sun", "star", "solar", "plasma", "supernova", "nebula", "light year", "constellation", "milky way", "galaxy"],
+                planets: ["planet", "mars", "jupiter", "saturn", "venus", "mercury", "neptune", "uranus", "pluto", "orbit", "asteroid", "comet", "meteor", "solar system"],
+                blackholes: ["black hole", "blackhole", "singularity", "event horizon", "wormhole", "dark matter", "dark energy"],
+                moon: ["moon", "lunar", "crater", "eclipse", "tide"]
+            }},
+            body: { label: "Human Body", badge: "badge-body", subs: {
+                brain: ["brain", "neuron", "synapse", "consciousness", "nervous", "memory", "cortex", "hemisphere"],
+                organs: ["heart", "lung", "liver", "kidney", "stomach", "organ", "blood", "vein", "artery", "bone", "skeleton", "muscle", "skin", "cell", "tissue"],
+                dna: ["dna", "gene", "genetic", "helix", "chromosome", "genome", "mutation", "protein", "rna"],
+                senses: ["eye", "ear", "nose", "tongue", "taste", "smell", "sight", "hearing", "touch", "sense"],
+                dreams: ["dream", "sleep", "rem", "dreaming", "nightmare", "insomnia"],
+                vitamins: ["vitamin", "nutrient", "supplement", "mineral", "calcium", "iron", "immune"]
+            }},
+            earth: { label: "Earth", badge: "badge-earth", subs: {
+                earthquakes: ["earthquake", "seismic", "tectonic", "fault", "quake", "tremor", "richter", "tsunami"],
+                oceans: ["ocean", "sea", "marine", "underwater", "wave", "river", "lake", "stream", "tide", "coral", "reef", "trench", "current", "shore", "beach", "coast", "waterfall", "creek", "tributary", "flood", "delta"],
+                mountains: ["mountain", "peak", "volcano", "everest", "elevation", "hill", "cliff", "canyon", "valley", "glacier", "lava", "magma", "eruption"],
+                weather: ["rain", "snow", "storm", "thunder", "lightning", "tornado", "hurricane", "cyclone", "hail", "fog", "wind", "cloud"],
+                geography: ["desert", "forest", "jungle", "island", "continent", "cave", "plateau", "tundra", "savanna", "swamp", "wetland"],
+                age: ["billion years", "ancient", "fossil", "dinosaur", "prehistoric", "geological"]
+            }},
+            tech: { label: "Technology", badge: "badge-tech", subs: {
+                ai: ["ai", "artificial intelligence", "machine learning", "neural network", "deep learning", "chatbot", "robot", "automation"],
+                computers: ["computer", "cpu", "binary", "transistor", "processor", "code", "programming", "software", "hardware", "ram", "memory chip", "algorithm", "data", "server", "laptop"],
+                internet: ["internet", "network", "web", "online", "wifi", "website", "browser", "download", "upload", "streaming", "social media", "email", "cloud computing"],
+                crypto: ["crypto", "cryptocurrency", "bitcoin", "blockchain", "ethereum", "mining", "wallet", "nft", "token", "decentralized"],
+                gadgets: ["phone", "smartphone", "tablet", "gps", "satellite", "drone", "vr", "virtual reality", "3d printing"]
+            }},
+            science: { label: "Science", badge: "badge-science", subs: {
+                physics: ["gravity", "gravitational", "spacetime", "relativity", "quantum", "atom", "particle", "proton", "neutron", "photon", "wave", "frequency", "radiation", "magnetism", "magnetic"],
+                electricity: ["electricity", "electric", "electron", "voltage", "current", "battery", "circuit", "conductor", "resistor", "amp", "watt"],
+                chemistry: ["chemical", "molecule", "element", "periodic table", "reaction", "acid", "base", "compound", "hydrogen", "oxygen", "carbon", "nitrogen"],
+                evolution: ["evolution", "natural selection", "species", "darwin", "adaptation", "extinction", "fossil"],
+                flight: ["airplane", "plane", "flight", "wing", "aerodynamic", "thrust", "drag", "turbulence"]
+            }},
+            nature: { label: "Nature", badge: "badge-nature", subs: {
+                plants: ["plant", "photosynthesis", "chlorophyll", "leaf", "tree", "flower", "root", "seed", "pollen", "forest", "grass", "moss", "algae", "fungus", "mushroom"],
+                animals: ["animal", "mammal", "reptile", "bird", "fish", "insect", "predator", "prey", "habitat", "migration", "endangered", "species", "whale", "shark", "eagle", "lion", "bear"],
+                sky: ["sky", "blue", "rayleigh", "scatter", "atmosphere", "rainbow", "aurora", "sunset", "sunrise"],
+                climate: ["climate", "global warming", "greenhouse", "warming", "carbon", "emission", "pollution", "ozone", "ice cap", "deforestation", "renewable", "solar panel", "wind turbine"],
+                ecosystems: ["ecosystem", "biome", "food chain", "biodiversity", "symbiosis", "parasite", "decomposer", "producer", "consumer"]
+            }}
+        };
+
+        function detectCategory(query) {
+            const q = query.toLowerCase();
+            for (const [catKey, cat] of Object.entries(categories)) {
+                for (const [subKey, keywords] of Object.entries(cat.subs)) {
+                    if (keywords.some(kw => q.includes(kw))) {
+                        return { category: catKey, sub: subKey, label: cat.label, badge: cat.badge };
+                    }
+                }
+            }
+            return null;
+        }
+
+        // === Q&A DATABASE ===
+        const qa = [
+            { q: "What is the sun?", a: "Hey there! Let me show you the Sun — that big glowing ball up in the sky! It's actually a HUGE star, about 4.6 billion years old. It's made mostly of super-hot hydrogen and helium gas called plasma. The Sun's gravity is so strong it holds our entire solar system together — all 8 planets orbiting around it!", scene: "sun", keywords: ["sun", "star", "solar"] },
+            { q: "How does gravity work?", a: "Ooh, great question! See that grid bending? That's how gravity works! Every object with mass pulls other objects toward it. The heavier something is, the stronger it pulls. Einstein figured out that massive objects actually BEND space itself — like a bowling ball on a trampoline. That's why planets orbit stars!", scene: "gravity", keywords: ["gravity", "gravitational", "force", "weight"] },
+            { q: "What is AI?", a: "Welcome to AI — that's Artificial Intelligence! See all those connected nodes? That's kind of how AI works. It's technology that lets computers think and learn almost like humans do. AI learns by studying TONS of data, finding patterns, and getting better over time. It powers things like voice assistants, self-driving cars, and even me — Peep!", scene: "ai", keywords: ["ai", "artificial intelligence", "machine learning"] },
+            { q: "Why is the sky blue?", a: "Look at that beautiful sky! Here's the secret — sunlight is actually made of ALL colors. When it hits our atmosphere, the tiny gas molecules scatter the blue light way more than red or yellow. This is called Rayleigh scattering! That's why the sky looks blue during the day, and orange/red at sunset when light travels through more atmosphere.", scene: "sky", keywords: ["sky", "blue", "rayleigh", "scatter"] },
+            { q: "What is a black hole?", a: "Whoa, careful — don't get too close! A black hole is a place in space where gravity is SO strong that nothing can escape — not even LIGHT! They form when massive stars die and collapse in on themselves. See that swirling disk? That's hot gas spiraling in. The dark center is called the singularity — a point of infinite density!", scene: "blackhole", keywords: ["black hole", "blackhole", "singularity", "event horizon"] },
+            { q: "How do computers work?", a: "Check out those 1s and 0s raining down — that's binary, the language computers speak! Everything on a computer is made of tiny switches called transistors that are either ON (1) or OFF (0). The CPU — that chip in the middle — processes billions of these switches every second to run your games, apps, and videos!", scene: "computer", keywords: ["computer", "cpu", "binary", "transistor", "processor"] },
+            { q: "What is evolution?", a: "Look at these figures growing over time! Evolution is how living things change across millions of years. It works through natural selection — creatures best suited to their environment survive and have babies, passing on helpful traits. Over MANY generations, species gradually transform. That's how we ended up with millions of different life forms!", scene: "evolution", keywords: ["evolution", "natural selection", "species", "darwin"] },
+            { q: "How far is the moon?", a: "See that dashed line between Earth and the Moon? The Moon is about 384,400 km away — that's like driving around Earth nearly 10 times! Light from the Moon reaches your eyes in just 1.3 seconds. Astronauts took about 3 DAYS to get there in 1969. It's our closest neighbor in space!", scene: "moon", keywords: ["moon", "lunar", "distance"] },
+            { q: "What is DNA?", a: "Look at that beautiful double helix twisting! DNA is the instruction manual for life. Every cell in your body contains DNA — a long twisted molecule made of 4 chemical 'letters' (A, T, G, C). These letters spell out the code for EVERYTHING about you — your eye color, height, even whether you can roll your tongue!", scene: "dna", keywords: ["dna", "gene", "genetic", "helix", "chromosome"] },
+            { q: "Why do we dream?", a: "Shhh... see those floating bubbles? That's your mind at work while you sleep! Scientists think dreams help your brain sort through memories, process emotions, and solve problems. During REM sleep, your brain is almost as active as when you're awake, mixing memories with imagination to create wild stories in your head! Zzz...", scene: "dream", keywords: ["dream", "sleep", "rem", "dreaming"] },
+            { q: "What is the internet?", a: "Look at all those connected dots lighting up! The internet is a MASSIVE network connecting billions of devices worldwide. Data travels through undersea cables, satellites, and servers at near light speed! When you watch a video, tiny packets of data zip across the globe, get reassembled on your device, and — boom — cat videos!", scene: "internet", keywords: ["internet", "network", "web", "online", "wifi"] },
+            { q: "How old is the Earth?", a: "Our home planet is approximately 4.54 BILLION years old! Scientists figured this out by measuring radioactive elements in really old rocks and meteorites. To put it in perspective — if Earth's history were squeezed into 24 hours, humans would only appear in the last 1.2 seconds before midnight!", scene: "earth", keywords: ["earth", "old", "age", "planet", "billion years"] },
+            { q: "What causes earthquakes?", a: "Feel that rumble? See the shaking and those seismic waves? Earth's surface is made of huge pieces called tectonic plates that slowly drift around. When plates crash into each other, slide past, or pull apart along fault lines — BOOM — an earthquake! The energy released radiates outward as waves that shake everything on the surface.", scene: "earth", keywords: ["earthquake", "seismic", "tectonic", "fault", "quake"] },
+            { q: "What is electricity?", a: "ZAP! See that lightning bolt and those little blue dots zooming along the wire? Those dots are electrons — tiny charged particles. Electricity is just electrons flowing through a conductor like a wire! We generate it by spinning magnets near coils of wire in power plants. It powers literally everything — your lights, phone, and fridge!", scene: "electricity", keywords: ["electricity", "electric", "electron", "voltage", "current", "power"] },
+            { q: "What is photosynthesis?", a: "Look at that plant soaking up sunshine! Photosynthesis is nature's recipe: take sunlight + water + CO2, mix them in a leaf using chlorophyll (the green stuff), and you get glucose (food for the plant) plus oxygen (for us to breathe)! Those little yellow dots are photons from the sun, and the bubbles rising up? That's fresh O2!", scene: "plant", keywords: ["photosynthesis", "plant", "chlorophyll", "leaf"] },
+            { q: "How do airplanes fly?", a: "Look at that plane cruising through the clouds! Four forces keep it flying: LIFT from the wings (air moves faster over the top, creating upward pressure), THRUST from engines pushing forward, DRAG from air resistance slowing it down, and GRAVITY pulling it down. When lift beats gravity — we fly!", scene: "airplane", keywords: ["airplane", "plane", "fly", "flight", "wing", "lift"] },
+            { q: "What is climate change?", a: "See that thermometer rising? Climate change means Earth's average temperature is going up over time. Burning fossil fuels releases greenhouse gases (like CO2) that trap heat in our atmosphere — like a blanket getting thicker. This causes more extreme weather, melting ice caps, and rising sea levels. But we can help by using clean energy!", scene: "climate", keywords: ["climate", "global warming", "greenhouse", "temperature", "warming"] },
+            { q: "What are vitamins?", a: "Look at all those colorful pills! Vitamins are special molecules your body needs in tiny amounts to work properly. There are 13 essential ones — like Vitamin A for your eyes, B for energy, C for your immune system, and D from sunshine for strong bones! Most come from food, which is why eating a variety of fruits and veggies matters!", scene: "vitamins", keywords: ["vitamin", "nutrient", "supplement", "health"] },
+            { q: "What is cryptocurrency?", a: "See that Bitcoin symbol? Cryptocurrency is digital money that exists only on computers! Instead of banks, it uses a technology called blockchain — a chain of linked blocks (those purple squares) that records every transaction. It's super secure because thousands of computers verify each transaction. Bitcoin was the first, created in 2009!", scene: "crypto", keywords: ["crypto", "cryptocurrency", "bitcoin", "blockchain", "digital money"] },
+            { q: "How does the brain work?", a: "Look at those synapses firing! Your brain has about 86 BILLION neurons — tiny cells that talk to each other using electrical and chemical signals. Different areas handle different jobs: memory, movement, emotions, language. Right now, millions of neurons are firing just so you can read this! It's the most complex thing we've ever discovered.", scene: "brain", keywords: ["brain", "neuron", "synapse", "nervous", "think", "consciousness"] },
+            { q: "What is the ocean?", a: "Dive in! The ocean covers over 70% of Earth's surface and holds about 97% of all water on the planet. It's divided into 5 major oceans — Pacific, Atlantic, Indian, Southern, and Arctic. The deepest point is the Mariana Trench at nearly 11,000 meters deep! Oceans regulate our climate, produce over half our oxygen, and are home to millions of species.", scene: "ocean", keywords: ["ocean", "sea", "marine", "underwater"] },
+            { q: "How do rivers work?", a: "Great question! Rivers are like Earth's natural highways for water! They start high up — from mountains, springs, or melting glaciers — and flow downhill thanks to gravity. Along the way, they carve valleys, create waterfalls, and carry nutrients that make the land fertile. Rivers eventually flow into lakes or oceans. The longest river is the Nile at 6,650 km! Rivers also provide drinking water, irrigation, and habitats for tons of wildlife.", scene: "ocean", keywords: ["river", "stream", "creek", "waterfall", "flow", "tributary", "lake"] },
+            { q: "What are mountains?", a: "Look at those towering peaks! Mountains form over millions of years when tectonic plates collide and push the ground upward. The tallest is Mount Everest at 8,849 meters! Mountains create their own weather, host unique ecosystems at different elevations, and contain important resources like fresh water in their glaciers and snowcaps.", scene: "mountain", keywords: ["mountain", "peak", "volcano", "everest", "elevation"] }
+        ];
+
+        // === SCENE HTML ===
+        const scenes = {
+            sun: `<div class="scene-sun" style="width:100%;height:100%;position:relative"><div class="sun-flare"></div><div class="sun-flare"></div><div class="sun-flare"></div><div class="sun-core"></div></div>`,
+            gravity: `<div class="scene-gravity" style="width:100%;height:100%;position:relative"><div class="gravity-grid"></div><div class="gravity-mass"></div><div class="gravity-orbit"></div></div>`,
+            ai: `<div class="scene-ai" style="width:100%;height:100%;position:relative"><div class="ai-node"></div><div class="ai-node"></div><div class="ai-node"></div><div class="ai-node"></div><div class="ai-node"></div><div class="ai-node"></div><div class="ai-line"></div><div class="ai-line"></div><div class="ai-line"></div><div class="ai-line"></div><div class="ai-brain"></div></div>`,
+            sky: `<div class="scene-sky" style="width:100%;height:100%;position:relative"><div class="sky-particle"></div><div class="sky-particle"></div><div class="sky-particle"></div><div class="sky-particle"></div><div class="sky-particle"></div><div class="sky-particle"></div><div class="sky-particle"></div><div class="sky-particle"></div><div class="sun-small"></div><div class="light-beam"></div></div>`,
+            blackhole: `<div class="scene-blackhole" style="width:100%;height:100%;position:relative"><div class="bh-disk"></div><div class="bh-core"></div><div class="bh-star"></div><div class="bh-star"></div><div class="bh-star"></div><div class="bh-star"></div></div>`,
+            computer: `<div class="scene-computer" style="width:100%;height:100%;position:relative"><div class="binary-rain">10110</div><div class="binary-rain">01001</div><div class="binary-rain">11010</div><div class="binary-rain">00101</div><div class="binary-rain">10011</div><div class="binary-rain">01110</div><div class="chip"><div class="chip-pin top" style="left:20px"></div><div class="chip-pin top" style="left:38px"></div><div class="chip-pin top" style="left:56px"></div><div class="chip-pin bottom" style="left:20px"></div><div class="chip-pin bottom" style="left:38px"></div><div class="chip-pin bottom" style="left:56px"></div><div class="chip-pin left" style="top:20px"></div><div class="chip-pin left" style="top:38px"></div><div class="chip-pin right" style="top:20px"></div><div class="chip-pin right" style="top:38px"></div></div></div>`,
+            evolution: `<div class="scene-evolution" style="width:100%;height:100%;position:relative"><div class="evo-figure"><div class="head"></div><div class="body"></div></div><div class="evo-figure"><div class="head"></div><div class="body"></div></div><div class="evo-figure"><div class="head"></div><div class="body"></div></div><div class="evo-figure"><div class="head"></div><div class="body"></div></div><div class="evo-arrow">→</div><div class="evo-arrow">→</div><div class="evo-arrow">→</div><div class="timeline-bar"></div></div>`,
+            moon: `<div class="scene-moon" style="width:100%;height:100%;position:relative"><div class="moon-body"><div class="moon-crater"></div><div class="moon-crater"></div><div class="moon-crater"></div></div><div class="moon-earth-small"></div><div class="distance-line"></div><div class="distance-label">384,400 km</div></div>`,
+            dna: `<div class="scene-dna" style="width:100%;height:100%;position:relative"><div class="dna-strand"><div class="dna-rung"></div><div class="dna-rung"></div><div class="dna-rung"></div><div class="dna-rung"></div><div class="dna-rung"></div><div class="dna-rung"></div><div class="dna-rung"></div></div></div>`,
+            dream: `<div class="scene-dream" style="width:100%;height:100%;position:relative"><div class="dream-bubble"></div><div class="dream-bubble"></div><div class="dream-bubble"></div><div class="dream-bubble"></div><div class="dream-bubble"></div><div class="zzz">Zzz</div></div>`,
+            internet: `<div class="scene-internet" style="width:100%;height:100%;position:relative"><div class="net-node"></div><div class="net-node"></div><div class="net-node"></div><div class="net-node"></div><div class="net-node"></div><div class="net-node"></div><div class="net-pulse"></div><div class="net-pulse"></div><div class="globe-outline"></div></div>`,
+            earth: `<div class="scene-earth" style="width:100%;height:100%;position:relative"><div class="earth-body"></div><div class="seismic-wave"></div><div class="seismic-wave"></div><div class="seismic-wave"></div><div class="fault-line"></div></div>`,
+            electricity: `<div class="scene-electricity" style="width:100%;height:100%;position:relative"><div class="bolt"></div><div class="wire"></div><div class="electron"></div><div class="electron"></div><div class="electron"></div></div>`,
+            plant: `<div class="scene-plant" style="width:100%;height:100%;position:relative"><div class="plant-stem"></div><div class="plant-leaf"></div><div class="plant-leaf"></div><div class="sun-rays"></div><div class="photon"></div><div class="photon"></div><div class="photon"></div><div class="o2-bubble"></div><div class="o2-bubble"></div></div>`,
+            airplane: `<div class="scene-airplane" style="width:100%;height:100%;position:relative"><div class="plane-body"><div class="plane-fuselage"></div><div class="plane-wing"></div><div class="plane-tail"></div></div><div class="lift-arrow">↑</div><div class="cloud"></div><div class="cloud"></div></div>`,
+            climate: `<div class="scene-climate" style="width:100%;height:100%;position:relative"><div class="thermo"><div class="thermo-fill"></div></div><div class="thermo-bulb"></div><div class="heat-wave"></div><div class="heat-wave"></div><div class="heat-wave"></div></div>`,
+            vitamins: `<div class="scene-vitamins" style="width:100%;height:100%;position:relative"><div class="vitamin-pill"></div><div class="vitamin-pill"></div><div class="vitamin-pill"></div><div class="vitamin-pill"></div><div class="vitamin-pill"></div><div class="vit-label">A</div><div class="vit-label">B</div><div class="vit-label">C</div><div class="vit-label">D</div></div>`,
+            crypto: `<div class="scene-crypto" style="width:100%;height:100%;position:relative"><div class="btc-symbol">&#8383;</div><div class="chain-block"></div><div class="chain-block"></div><div class="chain-link"></div><div class="chain-link"></div></div>`,
+            brain: `<div class="scene-brain" style="width:100%;height:100%;position:relative"><div class="brain-outline"><div class="brain-half left-b"></div><div class="brain-half right-b"></div></div><div class="synapse"></div><div class="synapse"></div><div class="synapse"></div><div class="synapse"></div><div class="synapse"></div></div>`,
+            ocean: `<div class="scene-ocean" style="width:100%;height:100%;position:relative"><div class="wave"></div><div class="wave"></div><div class="wave"></div><div class="fish">&#128031;</div><div class="fish">&#128032;</div><div class="bubble-ocean"></div><div class="bubble-ocean"></div></div>`,
+            mountain: `<div class="scene-mountain" style="width:100%;height:100%;position:relative"><div class="mountain-peak"></div><div class="mountain-peak"></div><div class="mountain-peak"></div><div class="snow-cap"></div><div class="mtn-cloud"></div><div class="mtn-cloud"></div></div>`,
+            default: `<div class="scene-default" style="width:100%;height:100%;position:relative"><div class="default-ring"></div><div class="default-ring"></div><div class="default-ring"></div></div>`
+        };
+
+        // === DOM ===
+        const searchBar = document.getElementById('searchBar');
+        const searchBtn = document.getElementById('searchBtn');
+        const header = document.getElementById('header');
+        const exploreSection = document.getElementById('exploreSection');
+        const lessonArea = document.getElementById('lessonArea');
+        const visualScene = document.getElementById('visualScene');
+        const topicTitle = document.getElementById('topicTitle');
+        const subTag = document.getElementById('subTag');
+        const speechText = document.getElementById('speechText');
+        const peep = document.getElementById('peep');
+        const noResults = document.getElementById('noResults');
+        const categoryBadge = document.getElementById('categoryBadge');
+
+        let typingInterval = null;
+
+        function typeText(el, text) {
+            let i = 0;
+            el.innerHTML = '<span class="typing-cursor"></span>';
+            peep.classList.add('talking');
+            clearInterval(typingInterval);
+            typingInterval = setInterval(() => {
+                if (i < text.length) {
+                    el.innerHTML = text.slice(0, i + 1) + '<span class="typing-cursor"></span>';
+                    i++;
+                } else {
+                    clearInterval(typingInterval);
+                    el.innerHTML = text;
+                    peep.classList.remove('talking');
+                }
+            }, 22);
+        }
+
+        function showResult(match) {
+            const catInfo = detectCategory(match.keywords.join(' '));
+
+            noResults.style.display = 'none';
+            lessonArea.classList.remove('active');
+            header.classList.add('compact');
+            exploreSection.classList.add('hidden');
+
+            // Category badge
+            if (catInfo) {
+                categoryBadge.textContent = catInfo.label + (catInfo.sub ? ' / ' + catInfo.sub : '');
+                categoryBadge.className = 'category-badge active ' + catInfo.badge;
+            } else {
+                categoryBadge.className = 'category-badge';
+            }
+
+            setTimeout(() => {
+                visualScene.innerHTML = scenes[match.scene] || scenes.default;
+                topicTitle.textContent = match.q;
+
+                if (catInfo) {
+                    subTag.textContent = catInfo.label + ' › ' + catInfo.sub;
+                    subTag.style.background = 'rgba(124,77,255,0.15)';
+                    subTag.style.color = '#bb86fc';
+                    subTag.style.display = 'inline-block';
+                } else {
+                    subTag.style.display = 'none';
+                }
+
+                speechText.innerHTML = '';
+                lessonArea.classList.add('active');
+                setTimeout(() => typeText(speechText, match.a), 300);
+            }, 100);
+        }
+
+        // Stop words - common words that should be ignored when matching
+        const stopWords = new Set([
+            "how", "does", "do", "what", "is", "the", "a", "an", "are", "was", "were",
+            "why", "who", "when", "where", "which", "can", "could", "would", "should",
+            "will", "about", "this", "that", "these", "those", "it", "its",
+            "work", "works", "working", "make", "makes", "made",
+            "tell", "me", "us", "you", "your", "my", "our", "they", "them", "their",
+            "and", "or", "but", "not", "no", "yes", "so", "if", "of", "in", "on",
+            "to", "for", "with", "from", "by", "at", "up", "out", "off", "over",
+            "has", "have", "had", "be", "been", "being", "get", "got", "go", "goes",
+            "much", "many", "some", "any", "all", "very", "really", "just", "like",
+            "there", "here", "thing", "things", "stuff", "explain", "know"
+        ]);
+
+        function search() {
+            const query = searchBar.value.trim().toLowerCase();
+            if (!query) return;
+
+            // Extract meaningful words (filter out stop words and short words)
+            const words = query.split(/\s+/).filter(w => w.length > 1 && !stopWords.has(w));
+
+            let bestMatch = null;
+            let bestScore = 0;
+
+            for (const item of qa) {
+                let score = 0;
+
+                // Check if full multi-word keywords match in query (highest priority)
+                for (const kw of item.keywords) {
+                    if (kw.includes(' ') && query.includes(kw)) {
+                        score += 20; // multi-word exact match = very high score
+                    } else if (!kw.includes(' ') && query.includes(kw)) {
+                        score += 10; // single keyword found in query
+                    }
+                }
+
+                // Check meaningful words against keywords
+                for (const word of words) {
+                    for (const kw of item.keywords) {
+                        if (kw === word) {
+                            score += 10; // exact keyword match
+                        } else if (kw.includes(word) && word.length > 3) {
+                            score += 5; // partial keyword match (e.g. "river" in "rivers")
+                        } else if (word.includes(kw) && kw.length > 3) {
+                            score += 5; // query word contains keyword
+                        }
+                    }
+
+                    // Check against question text (lower priority)
+                    const qLower = item.q.toLowerCase();
+                    const qWords = qLower.split(/\s+/).filter(w => !stopWords.has(w));
+                    for (const qw of qWords) {
+                        if (qw === word) {
+                            score += 3;
+                        } else if (qw.startsWith(word) || word.startsWith(qw)) {
+                            if (word.length > 3) score += 1;
+                        }
+                    }
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = item;
+                }
+            }
+
+            if (!bestMatch || bestScore === 0) {
+                lessonArea.classList.remove('active');
+                header.classList.add('compact');
+                exploreSection.classList.add('hidden');
+                categoryBadge.className = 'category-badge';
+                noResults.style.display = 'block';
+                return;
+            }
+
+            showResult(bestMatch);
+        }
+
+        function searchCategory(cat) {
+            const catData = categories[cat];
+            if (!catData) return;
+            const firstSubKeywords = Object.values(catData.subs)[0];
+            const match = qa.find(item => item.keywords.some(kw => firstSubKeywords.includes(kw)));
+            if (match) {
+                searchBar.value = match.q;
+                showResult(match);
+            }
+        }
+
+        function goHome() {
+            lessonArea.classList.remove('active');
+            noResults.style.display = 'none';
+            header.classList.remove('compact');
+            exploreSection.classList.remove('hidden');
+            categoryBadge.className = 'category-badge';
+            searchBar.value = '';
+            clearInterval(typingInterval);
+            peep.classList.remove('talking');
+        }
+
+        searchBtn.addEventListener('click', search);
+        searchBar.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+
+        // Click logo to go home
+        document.querySelector('.logo').addEventListener('click', goHome);
+        document.querySelector('.logo').style.cursor = 'pointer';
+
+        // === AUTH SYSTEM ===
+        const authOverlay = document.getElementById('authOverlay');
+        const authMessage = document.getElementById('authMessage');
+        const authBtn = document.querySelector('.auth-btn');
+
+        function openAuth() { authOverlay.classList.add('active'); }
+        function closeAuth() {
+            authOverlay.classList.remove('active');
+            authMessage.classList.remove('active');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            authMessage.classList.remove('active');
+            if (tab === 'login') {
+                document.querySelectorAll('.auth-tab')[0].classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.querySelectorAll('.auth-tab')[1].classList.add('active');
+                document.getElementById('signupForm').classList.add('active');
+            }
+        }
+
+        function handleAuth(e, type) {
+            e.preventDefault();
+            const form = e.target;
+            const inputs = form.querySelectorAll('input');
+
+            if (type === 'signup') {
+                const pw = inputs[2].value;
+                const cpw = inputs[3].value;
+                if (pw !== cpw) {
+                    authMessage.textContent = 'Passwords do not match!';
+                    authMessage.style.color = '#ef5350';
+                    authMessage.classList.add('active');
+                    return;
+                }
+                const user = { username: inputs[0].value, email: inputs[1].value };
+                localStorage.setItem('eon_user', JSON.stringify(user));
+                showLoggedIn(user);
+            } else {
+                const stored = localStorage.getItem('eon_user');
+                if (stored) {
+                    const user = JSON.parse(stored);
+                    showLoggedIn(user);
+                } else {
+                    // No account stored, just fake login with email
+                    const user = { username: inputs[0].value.split('@')[0], email: inputs[0].value };
+                    localStorage.setItem('eon_user', JSON.stringify(user));
+                    showLoggedIn(user);
+                }
+            }
+        }
+
+        function showLoggedIn(user) {
+            closeAuth();
+            authBtn.textContent = user.username;
+            authBtn.style.borderImage = 'none';
+            authBtn.style.border = '1.5px solid #4fc3f744';
+            authBtn.style.borderRadius = '20px';
+            authBtn.onclick = () => {
+                if (confirm('Log out?')) {
+                    localStorage.removeItem('eon_user');
+                    authBtn.textContent = 'Log In / Sign Up';
+                    authBtn.style.borderImage = 'linear-gradient(135deg, #0d47a1, #4fc3f7) 1';
+                    authBtn.style.borderRadius = '0';
+                    authBtn.onclick = openAuth;
+                }
+            };
+        }
+
+        // Check if already logged in, or set default account
+        if (!localStorage.getItem('eon_user')) {
+            localStorage.setItem('eon_user', JSON.stringify({ username: 'TheOneWhoMadeIt', email: 'daviddeassisabril@icloud.com' }));
+        }
+        const savedUser = localStorage.getItem('eon_user');
+        if (savedUser) showLoggedIn(JSON.parse(savedUser));
+
+        // Register service worker for PWA / offline support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+        }
+    </script>
+</body>
+</html>
